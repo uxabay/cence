@@ -2,12 +2,12 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Filament\Pages\BasePage as Page;
 use Filament\Resources\Resource;
 use Filament\Widgets\Widget;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,16 +24,21 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Διατηρούμε για ΠΑΝΤΑ το pattern: {affix_snake}_{subject_snake}
+        // Διατηρούμε για ΠΑΝΤΑ το pattern στα Resources: {affix_snake}_{subject_snake}
         FilamentShield::buildPermissionKeyUsing(
-            function (string $entity, string $affix, string $subject, string $case, string $separator) {
+            function (string $entity, ?string $affix, string $subject, string $case, string $separator): ?string {
+                // Τα custom permissions αφήνονται στην προεπιλεγμένη μορφοποίηση του Shield.
+                if ($affix === null) {
+                    return null;
+                }
+
                 // Μόνο για Resources (τα υπόλοιπα δεν τα χρησιμοποιούμε τώρα)
                 if (is_subclass_of($entity, Resource::class)) {
-                    return Str::of($affix)->snake() . '_' . Str::of($subject)->snake();
+                    return Str::of($affix)->snake().'_'.Str::of($subject)->snake();
                 }
 
                 // Αν ποτέ θελήσεις Page/Widget perms, μπορείς να τα φτιάξεις εδώ.
-                return Str::of($affix)->snake() . '_' . Str::of($subject)->snake();
+                return Str::of($affix)->snake().'_'.Str::of($subject)->snake();
             }
         );
 
