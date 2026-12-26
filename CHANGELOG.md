@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 - Added a repository, versioning, release, and production deployment workflow.
 - Updated project status to record the deployed v1.3.0 release and PHP runtime.
 - Added protocol-list tabs by protocol date year, with the current year selected by default and an all-years view.
+- Added an optional protocol-year filter to the customer list and replaced its summary cards with filtered customer, protocol, and email-availability counts.
 
 ---
 

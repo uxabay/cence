@@ -2,26 +2,28 @@
 
 namespace App\Filament\Resources\LabCustomers\Tables;
 
+use App\Enums\CustomerStatusEnum;
+use App\Filament\Imports\LabCustomerImporter;
+use App\Models\CustomerCategory;
+use App\Models\Registration;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
-use Filament\Actions\RestoreAction;
-use Filament\Actions\ReplicateAction;
 use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\ImportAction;
+use Filament\Actions\ReplicateAction;
+use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
-use App\Filament\Imports\LabCustomerImporter;
-use Filament\Actions\ImportAction;
-use App\Models\CustomerCategory;
-use App\Enums\CustomerStatusEnum;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class LabCustomersTable
 {
@@ -34,7 +36,7 @@ class LabCustomersTable
                     ->icon('heroicon-o-building-office-2')
                     ->searchable()
                     ->sortable()
-                    ->description(fn($record) => $record->contact_person ? "Επικ. πρόσωπο: {$record->contact_person}" : null)
+                    ->description(fn ($record) => $record->contact_person ? "Επικ. πρόσωπο: {$record->contact_person}" : null)
                     ->tooltip('Ονομασία πελάτη'),
 
                 TextColumn::make('category.name')
@@ -45,7 +47,7 @@ class LabCustomersTable
                     ->icon('heroicon-o-rectangle-stack'),
 
                 TextColumn::make('primary_email')
-                    ->label('Κύριο Email')
+                    ->label('Κύρια διεύθυνση email')
                     ->icon('heroicon-o-envelope')
                     ->toggleable()
                     ->copyable()
@@ -61,7 +63,7 @@ class LabCustomersTable
                     ->label('Πόλη')
                     ->toggleable()
                     ->sortable()
-                    ->tooltip(fn($record) => $record->full_address),
+                    ->tooltip(fn ($record) => $record->full_address),
 
                 TextColumn::make('organization_code')
                     ->label('Κωδ. Οργάνωσης')
@@ -74,8 +76,8 @@ class LabCustomersTable
                 TextColumn::make('status')
                     ->label('Κατάσταση')
                     ->badge()
-                    ->color(fn($state) => $state->getColor())
-                    ->icon(fn($state) => $state->getIcon())
+                    ->color(fn ($state) => $state->getColor())
+                    ->icon(fn ($state) => $state->getIcon())
                     ->sortable(),
 
                 TextColumn::make('last_update_at')
@@ -95,8 +97,22 @@ class LabCustomersTable
                     ->label('Κατάσταση')
                     ->options(
                         collect(CustomerStatusEnum::cases())
-                            ->mapWithKeys(fn($case) => [$case->value => $case->getLabel()])
+                            ->mapWithKeys(fn ($case) => [$case->value => $case->getLabel()])
                     ),
+
+                SelectFilter::make('registration_year')
+                    ->label('Κίνηση στο έτος')
+                    ->options(fn (): array => self::registrationYearOptions())
+                    ->query(function (Builder $query, array $data): Builder {
+                        if (! filled($data['value'] ?? null)) {
+                            return $query;
+                        }
+
+                        return $query->whereHas(
+                            'registrations',
+                            fn (Builder $registrations): Builder => $registrations->forYear((int) $data['value']),
+                        );
+                    }),
 
                 TrashedFilter::make(),
             ])
@@ -137,5 +153,24 @@ class LabCustomersTable
             ->emptyStateDescription('Δεν έχει δημιουργηθεί καμία εγγραφή ακόμη.')
             ->emptyStateIcon('heroicon-o-document-text');
 
+    }
+
+    /** @return array<int, string> */
+    private static function registrationYearOptions(): array
+    {
+        $yearExpression = match (DB::connection()->getDriverName()) {
+            'sqlite' => "strftime('%Y', date)",
+            'pgsql' => 'EXTRACT(YEAR FROM date)',
+            default => 'YEAR(date)',
+        };
+
+        return Registration::query()
+            ->whereNotNull('date')
+            ->selectRaw("{$yearExpression} as protocol_year")
+            ->distinct()
+            ->orderByDesc('protocol_year')
+            ->pluck('protocol_year', 'protocol_year')
+            ->mapWithKeys(fn ($year): array => [(string) $year => (string) $year])
+            ->all();
     }
 }
