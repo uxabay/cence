@@ -6,15 +6,25 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-26
+
+### Added
+- Added year tabs to the protocol list, based on protocol dates, with the current year selected by default and an all-years view.
+- Added an optional protocol-activity year filter to the customer list.
+- Added filtered customer and protocol totals and customer email-availability totals to the customer list.
+
 ### Fixed
+- Fixed the role editor failing while formatting custom permissions.
 - Automatic protocol numbering now uses the greatest valid numeric number for each year, including soft-deleted protocols, regardless of record order.
+
+### Security
+- Updated locked production PHP and frontend dependencies to address reported advisories without changing declared version constraints.
 
 ### Changed
 - Replaced the Laravel starter README with Cence-specific application and development information.
 - Added a repository, versioning, release, and production deployment workflow.
-- Updated project status to record the deployed v1.3.0 release and PHP runtime.
-- Added protocol-list tabs by protocol date year, with the current year selected by default and an all-years view.
-- Added an optional protocol-year filter to the customer list and replaced its summary cards with filtered customer, protocol, and email-availability counts.
+- Updated the customer email column heading and customer statistics wording in clear Greek.
+- Established user-facing terminology and UX guidelines in `AGENTS.md`.
 
 ---
 

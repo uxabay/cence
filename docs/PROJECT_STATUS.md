@@ -3,9 +3,11 @@
 ## Release status
 
 - Production release: `v1.3.0` (`85a2b5005ef066d20a05d0e8da2ac9a3c6dcbfd8`), deployed on 2026-11-27.
-- `main` and `develop` are synchronized at the release commit; the production checkout is detached at tag `v1.3.0`.
+- The production checkout remains detached at tag `v1.3.0`. `main` and `develop` were synchronized at the release commit when v1.3.0 was deployed.
 - Production `APP_VERSION` is `1.3.0`; the release returned HTTP 200 after deployment and the user confirmed the application works normally.
 - The production server runs PHP `8.4.28`; PHP `8.2-FPM` is disabled and retained as an installed rollback option. Nginx routes the application to `php8.4-fpm.sock`.
+- Release candidate `v1.4.0` is prepared locally on `develop`; its release commits remain local and pending review. It has not been published or deployed; production remains on `v1.3.0` and `APP_VERSION=1.3.0`.
+- The v1.4.0 diff includes targeted security dependency updates and a Filament Shield callback correction. It contains no database migrations or schema changes, no `.env` or runtime configuration changes, and no changes to existing permission keys or grants. No database migration or production permission update is expected for this release.
 
 ## Application purpose
 
@@ -29,6 +31,8 @@ The main dashboard's completed-sample metric is a separate contract-progress fig
 
 Filament Shield custom permission keys use snake_case to match the authorization checks in the application. The permission migration copies assignments from legacy PascalCase custom permissions to the canonical snake_case permissions, without deleting the legacy rows. It also copies any grants of the old shared `view_dashboard` permission to `view_sample_statistics`. Both v1.3.0 migrations ran successfully in production after the database backup. The permission grant-copy operations run in a database transaction and clear Spatie's permission cache after completion; the separate schema migration adds the category flag with a false default, so existing categories remain included. See the [deployment guide](GIT_WORKFLOW.md#production-deployment) for future release steps.
 
+The v1.4.0 candidate keeps the existing Resource permission-key pattern. The Shield callback now leaves custom permission keys to Shield's default formatter when its `affix` argument is null, so opening the role editor does not raise a type error. No permission migration or production grant changes are required.
+
 ## Local review environment
 
 - Local application URL: `http://cence.local`.
@@ -40,9 +44,11 @@ Filament Shield custom permission keys use snake_case to match the authorization
 
 - Environment: `production`.
 - PHP: `8.4.28` (confirmed by the server System Info after the PHP runtime upgrade).
-- Laravel framework: `12.74.0`; Filament: `4.17.0` (locked in v1.3.0 and installed during deployment).
+- Production currently runs Laravel `12.74.0` and Filament `4.17.0` from v1.3.0. The v1.4.0 candidate locks Laravel `12.78.0` and the Filament 4 packages at `4.17.6`.
 - Database: MySQL.
 - Timezone: `Europe/Athens`.
+
+The v1.4.0 candidate also updates the affected Symfony, Guzzle, CommonMark, Nette, OpenSpout, Eloquent Power Joins, Carbon, and Axios packages within the existing declared constraints. Composer and npm audits report no advisories for the candidate lockfiles. Composer's PHP platform check confirms that locked packages permit the production PHP `8.4.28` target.
 
 ## Git and release workflow
 
