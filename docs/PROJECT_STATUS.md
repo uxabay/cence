@@ -13,6 +13,8 @@ Cence records laboratory sample protocols and their optional links to contracts.
 
 ## Current functional work
 
+The protocol list has tabs for each year present in protocol dates, plus the current year even when it has no records, and an “Όλα” tab. Year tabs filter by the protocol date and combine with the table filters, including contract, date range, and soft-deleted records. The existing exports use the active table query for all-record exports and the selected records for bulk exports.
+
 The contract overview now shows responsive contract totals, compact per-category totals, sample and financial balances or overruns, and a server-generated PDF using Spatie Laravel PDF with DOMPDF. Forecast totals use active revisions. Visible date filters apply to protocol actuals; the forecast remains the full contract forecast. The PDF uses a dedicated table-based Greek layout, opens inline in a new tab, preserves the selected date range, and is protected by the contract-view permission.
 
 Contract overview date filters default to the contract start date through today. Quick periods include the current quarter, previous quarter, trailing four quarters, and year to date; blank date inputs reset to the corresponding default instead of remaining empty.

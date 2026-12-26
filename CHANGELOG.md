@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 - Replaced the Laravel starter README with Cence-specific application and development information.
 - Added a repository, versioning, release, and production deployment workflow.
 - Updated project status to record the deployed v1.3.0 release and PHP runtime.
+- Added protocol-list tabs by protocol date year, with the current year selected by default and an all-years view.
 
 ---
 
