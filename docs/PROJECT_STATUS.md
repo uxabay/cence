@@ -13,6 +13,8 @@ Cence records laboratory sample protocols and their optional links to contracts.
 
 ## Current functional work
 
+The protocol list opens on the current year and offers tabs for years with dated protocols, plus an “Όλα” tab. Year tabs use the protocol date and combine with the existing table filters.
+
 The contract overview now shows responsive contract totals, compact per-category totals, sample and financial balances or overruns, and a server-generated PDF using Spatie Laravel PDF with DOMPDF. Forecast totals use active revisions. Visible date filters apply to protocol actuals; the forecast remains the full contract forecast. The PDF uses a dedicated table-based Greek layout, opens inline in a new tab, preserves the selected date range, and is protected by the contract-view permission.
 
 Contract overview date filters default to the contract start date through today. Quick periods include the current quarter, previous quarter, trailing four quarters, and year to date; blank date inputs reset to the corresponding default instead of remaining empty.

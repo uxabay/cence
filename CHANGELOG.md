@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Added year tabs to the protocol list based on the protocol date, with the current year selected by default and an option to show all years.
+
 ### Changed
 - Replaced the Laravel starter README with Cence-specific application and development information.
 - Added a repository, versioning, release, and production deployment workflow.
