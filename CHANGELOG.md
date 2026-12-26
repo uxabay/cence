@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Automatic protocol numbering now uses the greatest valid numeric number for each year, including soft-deleted protocols, regardless of record order.
+
 ### Changed
 - Replaced the Laravel starter README with Cence-specific application and development information.
 - Added a repository, versioning, release, and production deployment workflow.

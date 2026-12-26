@@ -373,15 +373,43 @@ class Registration extends Model
 
     public static function nextNumberForYear(int $year): string
     {
-        $last = static::where('year', $year)
-            ->latest('id')
-            ->value('registration_number');
+        $maxNumber = null;
 
-        if (! $last || ! preg_match('/^(\d{1,})\//', $last, $m)) {
-            return sprintf('%05d/%s', 1, $year);
+        foreach (static::withTrashed()
+            ->where('year', $year)
+            ->select('registration_number')
+            ->toBase()
+            ->cursor() as $row) {
+            if (! preg_match('/^([0-9]+)\/([0-9]{4})$/D', (string) $row->registration_number, $matches)
+                || $matches[2] !== (string) $year) {
+                continue;
+            }
+
+            $number = ltrim($matches[1], '0') ?: '0';
+
+            if ($maxNumber === null
+                || strlen($number) > strlen($maxNumber)
+                || (strlen($number) === strlen($maxNumber) && strcmp($number, $maxNumber) > 0)) {
+                $maxNumber = $number;
+            }
         }
 
-        return sprintf('%05d/%s', ((int) $m[1]) + 1, $year);
+        $digits = str_split($maxNumber ?? '0');
+
+        for ($index = count($digits) - 1; $index >= 0; $index--) {
+            if ($digits[$index] !== '9') {
+                $digits[$index] = (string) ((int) $digits[$index] + 1);
+                break;
+            }
+
+            $digits[$index] = '0';
+
+            if ($index === 0) {
+                array_unshift($digits, '1');
+            }
+        }
+
+        return str_pad(implode('', $digits), 5, '0', STR_PAD_LEFT).'/'.$year;
     }
 
     /**
