@@ -16,6 +16,8 @@ class RolePermissionBuilderTest extends TestCase
 
     public function test_role_edit_page_renders_custom_permission_fields(): void
     {
+        $this->withoutVite();
+
         Gate::before(fn (): bool => true);
 
         $role = Role::query()->create([
