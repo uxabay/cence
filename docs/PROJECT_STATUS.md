@@ -2,12 +2,19 @@
 
 ## Release status
 
-- Production release: `v1.3.0` (`85a2b5005ef066d20a05d0e8da2ac9a3c6dcbfd8`), deployed on 2026-11-27.
-- The production checkout remains detached at tag `v1.3.0`. `main` and `develop` were synchronized at the release commit when v1.3.0 was deployed.
-- Production `APP_VERSION` is `1.3.0`; the release returned HTTP 200 after deployment and the user confirmed the application works normally.
-- The production server runs PHP `8.4.28`; PHP `8.2-FPM` is disabled and retained as an installed rollback option. Nginx routes the application to `php8.4-fpm.sock`.
-- Release candidate `v1.4.0` is prepared locally on `develop`; its release commits remain local and pending review. It has not been published or deployed; production remains on `v1.3.0` and `APP_VERSION=1.3.0`.
-- The v1.4.0 diff includes targeted security dependency updates and a Filament Shield callback correction. It contains no database migrations or schema changes, no `.env` or runtime configuration changes, and no changes to existing permission keys or grants. No database migration or production permission update is expected for this release.
+- Current production version and latest published release: `v1.4.0` (`0cbea4997eb25a50171bdc1d3fa495af2556d18f`), published on 2026-12-26 and deployed on 2026-12-29; production `APP_VERSION` is `1.4.0`. CI runs #46, #47, and #48 passed for its release commit.
+- Current development target: `v1.5.0` on `develop`.
+- The production checkout is detached at tag `v1.4.0`. At release, `main` and `develop` were aligned at the release commit.
+- Deployment completed from the approved release tag; the previous production version was `v1.3.0`. A compressed database backup was downloaded and passed its integrity check before the update. The backup has not been test-restored, and no rollback was needed.
+- The deployment installed PHP dependencies from the lock file and updated 54 PHP packages without adding or removing packages. Platform requirements passed. Filament assets were published, `npm ci` and `npm run build` succeeded, and NPM reported zero vulnerabilities. No database migrations were required. `APP_VERSION` was updated to `1.4.0`, Laravel and Filament caches were rebuilt, and maintenance mode was disabled.
+- Manual functional checks passed, no new Laravel log errors were found, and the production server had no modified tracked files after deployment.
+- PHP 8.2-FPM is disabled and retained as an installed rollback option. Nginx routes the application to `php8.4-fpm.sock`.
+- After the v1.3.0 deployment, the endpoint returned HTTP 200 and the user confirmed the application worked normally.
+- The v1.4.0 release contains targeted security dependency updates and a Filament Shield callback correction. It included no database migrations or schema changes, tracked environment or runtime configuration changes, or changes to existing permission keys or grants. No database migration or production permission update was required for this release.
+
+## Current development
+
+Email management is planned for v1.5.0 and is under analysis. Its functional scope, business requirements, architecture, and data model have not yet been finalized. No design or implementation decisions have been approved.
 
 ## Application purpose
 
@@ -31,7 +38,7 @@ The main dashboard's completed-sample metric is a separate contract-progress fig
 
 Filament Shield custom permission keys use snake_case to match the authorization checks in the application. The permission migration copies assignments from legacy PascalCase custom permissions to the canonical snake_case permissions, without deleting the legacy rows. It also copies any grants of the old shared `view_dashboard` permission to `view_sample_statistics`. Both v1.3.0 migrations ran successfully in production after the database backup. The permission grant-copy operations run in a database transaction and clear Spatie's permission cache after completion; the separate schema migration adds the category flag with a false default, so existing categories remain included. See the [deployment guide](GIT_WORKFLOW.md#production-deployment) for future release steps.
 
-The v1.4.0 candidate keeps the existing Resource permission-key pattern. The Shield callback now leaves custom permission keys to Shield's default formatter when its `affix` argument is null, so opening the role editor does not raise a type error. No permission migration or production grant changes are required.
+The v1.4.0 release keeps the existing Resource permission-key pattern. The Shield callback now leaves custom permission keys to Shield's default formatter when its `affix` argument is null, so opening the role editor does not raise a type error. No permission migration or production grant changes are required.
 
 ## Local review environment
 
@@ -44,14 +51,18 @@ The v1.4.0 candidate keeps the existing Resource permission-key pattern. The Shi
 
 - Environment: `production`.
 - PHP: `8.4.28` (confirmed by the server System Info after the PHP runtime upgrade).
-- Production currently runs Laravel `12.74.0` and Filament `4.17.0` from v1.3.0. The v1.4.0 candidate locks Laravel `12.78.0` and the Filament 4 packages at `4.17.6`.
+- Laravel: `12.78.0`.
+- Filament: `4.17.6`.
+- Livewire: `3.8.15`.
+- Filament Shield: `4.3.1`.
+- Deployment tooling: Node.js `20.20.0`, npm `10.8.2`, and Composer `2.9.3`.
 - Database: MySQL.
 - Timezone: `Europe/Athens`.
 
-The v1.4.0 candidate also updates the affected Symfony, Guzzle, CommonMark, Nette, OpenSpout, Eloquent Power Joins, Carbon, and Axios packages within the existing declared constraints. Composer and npm audits report no advisories for the candidate lockfiles. Composer's PHP platform check confirms that locked packages permit the production PHP `8.4.28` target.
+The v1.4.0 release also updates the affected Symfony, Guzzle, CommonMark, Nette, OpenSpout, Eloquent Power Joins, Carbon, and Axios packages within the existing declared constraints. Composer and npm audits reported no advisories for the release lockfiles. Composer's PHP platform check confirms that locked packages permit the production PHP `8.4.28` target.
 
 ## Git and release workflow
 
 See [Git, versioning, release, and deployment workflow](GIT_WORKFLOW.md). Production deploys a verified tag, never a branch.
 
-The CI runs for `main`, `develop`, and tag `v1.3.0` passed. The release used Composer production dependencies and npm dependencies with no known security advisories at the time of release.
+The CI runs #46, #47, and #48 for the v1.4.0 release commit passed. The release used Composer production dependencies and npm dependencies with no known security advisories at the time of release.

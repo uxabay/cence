@@ -21,10 +21,10 @@ Statistics are available independently of protocol-management permissions. The s
 
 ## Production release
 
-- Release: `v1.3.0`
-- Release commit: `85a2b5005ef066d20a05d0e8da2ac9a3c6dcbfd8`
-- Production PHP: `8.4.28`; PHP 8.2-FPM is disabled.
-- Locked application framework: Laravel `12.74.0`; Filament `4.17.0`.
+- Latest release: `v1.4.0` (`0cbea4997eb25a50171bdc1d3fa495af2556d18f`), published on 2026-12-26 and deployed to production on 2026-12-29.
+- Current development target: `v1.5.0`.
+- Production runtime: PHP `8.4.28`; Laravel `12.78.0`; Filament `4.17.6`.
+- PHP 8.2-FPM is disabled.
 - Production database: MySQL-compatible database; application timezone: `Europe/Athens`.
 
 The server deploys an exact Git tag in detached-HEAD state. See [the Git and release workflow](docs/GIT_WORKFLOW.md) for branching, release, backup, deployment, and rollback procedures.

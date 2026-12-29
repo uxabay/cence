@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.5.0] - In development
+
+### Planned
+- Email management is planned for this release; functional scope, business requirements, architecture, and data model are under analysis.
+
 ## [1.4.0] - 2026-12-26
 
 ### Added
