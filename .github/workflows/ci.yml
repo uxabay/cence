@@ -43,6 +43,16 @@ jobs:
           DB_DATABASE: testing
           DB_USERNAME: root
           DB_PASSWORD: root
+      - name: Test customer email migrations on MySQL
+        run: vendor/bin/phpunit tests/Feature/CustomerEmailMigrationTest.php
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: testing
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          CUSTOMER_EMAIL_SERVER_TESTS: 'true'
       - name: Pint changed PHP files
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}

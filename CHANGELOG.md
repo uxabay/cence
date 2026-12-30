@@ -10,6 +10,10 @@ All notable changes to this project will be documented in this file.
 - The registrations table supports filtering by contract sample category across year tabs and filtered exports.
 - Customer exports support individual, selected and filtered customers in CSV and XLSX, with customer IDs and separate columns for primary and additional active email addresses.
 
+### Fixed
+- Fixed the customer email migration on MySQL and MariaDB. The generated primary marker now uses only deletion status and the primary flag, avoiding the cascading customer foreign key that caused MySQL error 1215 and MariaDB error 1901. The unique index pairs the marker with the customer ID. Interrupted migrations validate existing generated columns and indexes before resuming.
+- Added customer email migration regression tests against the CI MySQL service, including partial upgrades, rollback and foreign key cascades.
+
 ## [1.5.0] - In development
 
 ### Added
