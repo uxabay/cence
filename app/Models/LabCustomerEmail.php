@@ -2,19 +2,17 @@
 
 namespace App\Models;
 
-use App\Models\User;
-use App\Models\LabCustomer;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class LabCustomerEmail extends Model
 {
-    use HasFactory, SoftDeletes, LogsActivity;
+    use HasFactory, LogsActivity, SoftDeletes;
 
     protected $table = 'lab_customer_emails';
 
@@ -52,22 +50,6 @@ class LabCustomerEmail extends Model
             }
         });
 
-        // 🟢 Διασφάλιση μοναδικού primary email ανά πελάτη
-        static::saving(function ($email) {
-            // Αν το email ΔΕΝ είναι primary, δεν χρειάζεται να κάνουμε κάτι
-            if (! $email->is_primary) {
-                return;
-            }
-
-            // Αν είναι primary, απενεργοποιούμε όλα τα υπόλοιπα του ίδιου πελάτη
-            if ($email->lab_customer_id) {
-                $email->customer
-                    ->emails()
-                    ->where('id', '!=', $email->id)
-                    ->where('is_primary', true)
-                    ->update(['is_primary' => false]);
-            }
-        });
     }
 
     /*
@@ -111,6 +93,11 @@ class LabCustomerEmail extends Model
     public function scopePrimary($query)
     {
         return $query->where('is_primary', true);
+    }
+
+    protected function setEmailAttribute(?string $value): void
+    {
+        $this->attributes['email'] = $value === null ? null : trim($value);
     }
 
     public function scopeForCustomer($query, int $customerId)

@@ -2,20 +2,25 @@
 
 namespace App\Filament\Imports;
 
-use App\Models\LabCustomer;
-use App\Models\CustomerCategory;
 use App\Enums\CustomerStatusEnum;
+use App\Models\CustomerCategory;
+use App\Models\LabCustomer;
+use App\Services\Customers\CustomerEmailManager;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
 use Filament\Actions\Imports\Models\Import;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 
 class LabCustomerImporter extends Importer
 {
     protected static ?string $model = LabCustomer::class;
+
     protected static ?string $modelName = 'Πελάτες';
+
     protected static ?array $customerCategoryLookup = null;
 
     public static function getColumns(): array
@@ -48,15 +53,14 @@ class LabCustomerImporter extends Importer
                         if (! $exists) {
                             $fail(
                                 'Η κατηγορία πελάτη δεν βρέθηκε. '
-                                . 'Χρησιμοποιήστε το όνομα όπως είναι καταχωρημένο στο σύστημα.'
+                                .'Χρησιμοποιήστε το όνομα όπως είναι καταχωρημένο στο σύστημα.'
                             );
                         }
                     },
                 ])
                 ->relationship(
                     name: 'category',
-                    resolveUsing: fn (?string $state) =>
-                        self::findCustomerCategoryByName($state)
+                    resolveUsing: fn (?string $state) => self::findCustomerCategoryByName($state)
                 )
                 ->helperText('Συμπληρώστε το όνομα της κατηγορίας (π.χ. Δήμοι, Νοσοκομεία).')
                 ->example('Δήμοι'),
@@ -67,6 +71,7 @@ class LabCustomerImporter extends Importer
                 ->rules(['required'])
                 ->castStateUsing(function (?string $state) {
                     $normalized = mb_strtolower(trim($state ?? ''));
+
                     return match ($normalized) {
                         'ενεργός', 'ενεργοσ', 'active', '1', 'ναι' => CustomerStatusEnum::Active->value,
                         'ανενεργός', 'inactive', '0', 'όχι' => CustomerStatusEnum::Inactive->value,
@@ -89,8 +94,7 @@ class LabCustomerImporter extends Importer
             ImportColumn::make('phone')
                 ->label('Τηλέφωνο')
                 ->rules(['max:50'])
-                ->castStateUsing(fn (?string $state) =>
-                    $state ? preg_replace('/[^0-9+]/', '', $state) : null
+                ->castStateUsing(fn (?string $state) => $state ? preg_replace('/[^0-9+]/', '', $state) : null
                 )
                 ->example('+302410123456'),
 
@@ -98,11 +102,13 @@ class LabCustomerImporter extends Importer
                 ->label('Κύριο Email')
                 ->rules(['nullable', 'email', 'max:255'])
                 ->example('info@karditsa.gr')
+                ->fillRecordUsing(fn (): null => null)
                 ->helperText('Το κύριο email επικοινωνίας του πελάτη.'),
 
             ImportColumn::make('emails')
                 ->label('Δευτερεύοντα Emails')
                 ->multiple(',')
+                ->nestedRecursiveRules(['email', 'max:255'])
                 ->castStateUsing(fn (?array $state) => collect($state)
                     ->map(fn ($v) => trim($v))
                     ->filter()
@@ -112,25 +118,10 @@ class LabCustomerImporter extends Importer
                 )
                 ->helperText(
                     'Πολλαπλές διευθύνσεις χωρισμένες με κόμμα '
-                    . '(π.χ. info@domain.gr, support@domain.gr).'
+                    .'(π.χ. info@domain.gr, support@domain.gr).'
                 )
-                ->example('mayor@karditsa.gr, press@karditsa.gr')
-                ->fillRecordUsing(function (LabCustomer $record, array $emails): void {
-                    if (empty($emails)) {
-                        return;
-                    }
-
-                    foreach ($emails as $email) {
-                        $record->emails()->firstOrCreate(
-                            ['email' => $email],
-                            [
-                                'is_primary' => false,
-                                'created_by' => Auth::id(),
-                                'updated_by' => Auth::id(),
-                            ]
-                        );
-                    }
-                }),
+                ->fillRecordUsing(fn (): null => null)
+                ->example('mayor@karditsa.gr, press@karditsa.gr'),
 
             /*
             |--------------------------------------------------------------------------
@@ -174,8 +165,7 @@ class LabCustomerImporter extends Importer
             */
             ImportColumn::make('notes')
                 ->label('Σημειώσεις')
-                ->castStateUsing(fn (?string $state) =>
-                    $state ? trim(preg_replace("/\r\n|\r|\n/", ' ', $state)) : null
+                ->castStateUsing(fn (?string $state) => $state ? trim(preg_replace("/\r\n|\r|\n/", ' ', $state)) : null
                 )
                 ->example('Σχόλια ή πρόσθετες πληροφορίες για τον πελάτη.'),
         ];
@@ -183,9 +173,16 @@ class LabCustomerImporter extends Importer
 
     public function resolveRecord(): LabCustomer
     {
+        self::$customerCategoryLookup = null;
+
         return LabCustomer::firstOrNew([
             'name' => $this->data['name'],
         ]);
+    }
+
+    protected function beforeFill(): void
+    {
+        Gate::authorize($this->record->exists ? 'update' : 'create', $this->record->exists ? $this->record : LabCustomer::class);
     }
 
     protected function beforeSave(): void
@@ -195,18 +192,30 @@ class LabCustomerImporter extends Importer
             $this->record->updated_by = Auth::id();
         }
 
-        if (! empty($this->data['email_primary'])) {
-            $this->record->email_primary = $this->data['email_primary'];
+    }
 
-            $this->record->emails()->updateOrCreate(
-                ['email' => $this->data['email_primary']],
-                [
-                    'is_primary' => true,
-                    'created_by' => Auth::id(),
-                    'updated_by' => Auth::id(),
-                ]
-            );
-        }
+    public function saveRecord(): void
+    {
+        DB::transaction(function (): void {
+            parent::saveRecord();
+            $manager = app(CustomerEmailManager::class);
+            $primary = trim((string) ($this->data['email_primary'] ?? ''));
+            if ($primary !== '') {
+                $existing = $this->record->emails()->whereRaw('LOWER(TRIM(email)) = LOWER(TRIM(?))', [$primary])->first();
+                if ($existing) {
+                    $manager->update($existing, ['email' => $primary, 'is_primary' => true]);
+                } else {
+                    $manager->create($this->record, ['email' => $primary, 'is_primary' => true]);
+                }
+            }
+            foreach (($this->data['emails'] ?? []) as $address) {
+                $address = trim($address);
+                if ($address === '' || mb_strtolower($address) === mb_strtolower($primary) || $this->record->emails()->whereRaw('LOWER(TRIM(email)) = LOWER(TRIM(?))', [$address])->exists()) {
+                    continue;
+                }
+                $manager->create($this->record, ['email' => $address]);
+            }
+        });
     }
 
     public function getValidationMessages(): array
@@ -222,13 +231,13 @@ class LabCustomerImporter extends Importer
     public static function getCompletedNotificationBody(Import $import): string
     {
         $body = 'Η εισαγωγή των πελατών ολοκληρώθηκε επιτυχώς. '
-            . Number::format($import->successful_rows)
-            . ' γραμμές εισήχθησαν.';
+            .Number::format($import->successful_rows)
+            .' γραμμές εισήχθησαν.';
 
         if ($failedRowsCount = $import->getFailedRowsCount()) {
             $body .= ' '
-                . Number::format($failedRowsCount)
-                . ' γραμμές απέτυχαν να εισαχθούν.';
+                .Number::format($failedRowsCount)
+                .' γραμμές απέτυχαν να εισαχθούν.';
         }
 
         return $body;

@@ -5,16 +5,16 @@ namespace App\Models;
 use App\Enums\CustomerStatusEnum;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class LabCustomer extends Model
 {
-    use HasFactory, SoftDeletes, LogsActivity;
+    use HasFactory, LogsActivity, SoftDeletes;
 
     protected $table = 'lab_customers';
 
@@ -28,7 +28,6 @@ class LabCustomer extends Model
         'postal_code',
         'tax_id',
         'organization_code',
-        'email_primary',
         'encryption_key',
         'last_update_at',
         'status',
@@ -73,7 +72,7 @@ class LabCustomer extends Model
         return LogOptions::defaults()
             ->useLogName('lab.customer')
             ->logFillable()
-            ->setDescriptionForEvent(fn(string $eventName) => "Customer record has been {$eventName}");
+            ->setDescriptionForEvent(fn (string $eventName) => "Customer record has been {$eventName}");
     }
 
     /*
@@ -146,15 +145,12 @@ class LabCustomer extends Model
     }
 
     /**
-     * Επιστρέφει το κύριο email (primary) — είτε από το πεδίο cache είτε από τη σχέση.
+     * Επιστρέφει την κύρια διεύθυνση από τις ενεργές διευθύνσεις του πελάτη.
      */
     public function getPrimaryEmailAttribute(): ?string
     {
-        if (!empty($this->email_primary)) {
-            return $this->email_primary;
-        }
-
         return $this->emails()
+            ->whereNull('deleted_at')
             ->where('is_primary', true)
             ->value('email');
     }
@@ -203,5 +199,4 @@ class LabCustomer extends Model
 
         return $blockers;
     }
-    
 }

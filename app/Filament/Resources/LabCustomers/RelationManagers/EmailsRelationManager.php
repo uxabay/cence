@@ -2,19 +2,16 @@
 
 namespace App\Filament\Resources\LabCustomers\RelationManagers;
 
+use App\Services\Customers\CustomerEmailManager;
+use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\ForceDeleteAction;
-use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
-use Filament\Actions\RestoreBulkAction;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
@@ -24,13 +21,14 @@ use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use BackedEnum;
+use Illuminate\Support\Facades\Gate;
 
 class EmailsRelationManager extends RelationManager
 {
     protected static string $relationship = 'emails';
 
     protected static ?string $title = 'Emails Επικοινωνίας';
+
     protected static string|BackedEnum|null $icon = 'heroicon-o-envelope';
 
     public function form(Schema $schema): Schema
@@ -39,6 +37,7 @@ class EmailsRelationManager extends RelationManager
             ->components([
                 TextInput::make('email')
                     ->label('Διεύθυνση Email')
+                    ->trim()
                     ->email()
                     ->required()
                     ->placeholder('π.χ. info@domain.gr')
@@ -104,41 +103,43 @@ class EmailsRelationManager extends RelationManager
 
             ->headerActions([
                 CreateAction::make()
+                    ->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
                     ->label('Προσθήκη Email')
                     ->icon('heroicon-o-plus-circle')
                     ->modalHeading('Νέα διεύθυνση Email')
                     ->modalSubmitActionLabel('Αποθήκευση')
                     ->modalCancelActionLabel('Ακύρωση')
-                    ->createAnotherAction(fn (Action $action) =>
-                        $action->label('Αποθήκευση & Προσθήκη νέου')
+                    ->using(fn (array $data, RelationManager $livewire) => app(CustomerEmailManager::class)->create($livewire->getOwnerRecord(), $data))
+                    ->createAnotherAction(fn (Action $action) => $action->label('Αποθήκευση & Προσθήκη νέου')
                     ),
             ])
 
             ->recordActions([
                 ActionGroup::make([
                     EditAction::make()
+                        ->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
                         ->label('Επεξεργασία')
+                        ->using(fn ($record, array $data) => app(CustomerEmailManager::class)->update($record, $data))
                         ->tooltip('Επεξεργασία email'),
 
                     DeleteAction::make()
+                        ->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
                         ->label('Διαγραφή')
+                        ->using(function ($record): bool {
+                            app(CustomerEmailManager::class)->delete($record);
+
+                            return true;
+                        })
                         ->tooltip('Μετακίνηση στο αρχείο'),
 
-                    ForceDeleteAction::make()
-                        ->label('Οριστική διαγραφή'),
-
                     RestoreAction::make()
-                        ->label('Επαναφορά'),
+                        ->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
+                        ->label('Επαναφορά')
+                        ->using(fn ($record) => app(CustomerEmailManager::class)->restore($record)),
                 ]),
             ])
 
-            ->bulkActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                    ForceDeleteBulkAction::make(),
-                    RestoreBulkAction::make(),
-                ]),
-            ])
+            ->bulkActions([])
 
             ->modifyQueryUsing(fn (Builder $query) => $query->withoutGlobalScopes([SoftDeletingScope::class]))
 
@@ -149,5 +150,4 @@ class EmailsRelationManager extends RelationManager
             ->poll(15)
             ->striped();
     }
-
 }

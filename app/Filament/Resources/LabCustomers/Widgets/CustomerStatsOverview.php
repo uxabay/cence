@@ -44,16 +44,8 @@ class CustomerStatsOverview extends StatsOverviewWidget
         $registrationCount = $registrationQuery->count();
 
         $customersWithEmail = (clone $query)
-            ->where(function (Builder $query): void {
-                $query
-                    ->where(function (Builder $query): void {
-                        $query
-                            ->whereNotNull('lab_customers.email_primary')
-                            ->whereRaw("TRIM(lab_customers.email_primary) <> ''");
-                    })
-                    ->orWhereHas('emails', fn (Builder $emails): Builder => $emails
-                        ->whereRaw("TRIM(email) <> ''"));
-            })
+            ->whereHas('emails', fn (Builder $emails): Builder => $emails
+                ->whereNull('deleted_at')->whereRaw("TRIM(email) <> ''"))
             ->count('lab_customers.id');
 
         $customersWithoutEmail = $customerCount - $customersWithEmail;

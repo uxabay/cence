@@ -4,14 +4,12 @@ namespace App\Filament\Resources\LabCustomers\Schemas;
 
 use App\Enums\CustomerStatusEnum;
 use App\Models\CustomerCategory;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Fieldset;
-use Filament\Schemas\Components\Grid;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 
 class LabCustomerForm
 {
@@ -91,11 +89,6 @@ class LabCustomerForm
                                                     ->maxLength(50)
                                                     ->placeholder('π.χ. 2410 123456'),
 
-                                                TextInput::make('email_primary')
-                                                    ->label('Κύριο Email')
-                                                    ->email()
-                                                    ->maxLength(255)
-                                                    ->placeholder('π.χ. info@domain.gr'),
                                             ]),
                                         // Encryption key remains full-width
                                         TextInput::make('encryption_key')
@@ -119,7 +112,6 @@ class LabCustomerForm
                                     ]),
                             ]),
 
-
                         // === RIGHT COLUMN (1/3 width) - Financial and Status Data ===
                         Grid::make(1)
                             ->columnSpan(1)
@@ -136,7 +128,7 @@ class LabCustomerForm
                                             ->label('Κατάσταση')
                                             ->options(
                                                 collect(CustomerStatusEnum::cases())
-                                                    ->mapWithKeys(fn($case) => [$case->value => $case->getLabel()])
+                                                    ->mapWithKeys(fn ($case) => [$case->value => $case->getLabel()])
                                             )
                                             ->default(CustomerStatusEnum::Active->value)
                                             ->required(),

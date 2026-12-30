@@ -2,13 +2,10 @@
 
 namespace App\Filament\Resources\LabCustomers\Schemas;
 
-use App\Enums\CustomerStatusEnum;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Grid;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Infolists\Components\IconEntry;
-use Filament\Support\Colors\Color;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 
 class LabCustomerInfolist
@@ -84,7 +81,7 @@ class LabCustomerInfolist
                                                     ->copyable()
                                                     ->placeholder('-'),
 
-                                                TextEntry::make('email_primary')
+                                                TextEntry::make('primary_email')
                                                     ->label('Κύριο Email')
                                                     ->icon('heroicon-o-envelope')
                                                     ->copyable()
@@ -113,7 +110,6 @@ class LabCustomerInfolist
                                     ]),
                             ]),
 
-
                         // === RIGHT COLUMN (1/3 width) - Financial, Status, and Audit Data ===
                         Grid::make(1)
                             ->columnSpan(1)
@@ -129,8 +125,8 @@ class LabCustomerInfolist
                                         TextEntry::make('status')
                                             ->label('Κατάσταση')
                                             ->badge()
-                                            ->color(fn($state) => $state?->getColor())
-                                            ->icon(fn($state) => $state?->getIcon())
+                                            ->color(fn ($state) => $state?->getColor())
+                                            ->icon(fn ($state) => $state?->getIcon())
                                             ->placeholder('-'),
 
                                         TextEntry::make('tax_id')

@@ -25,7 +25,7 @@ class LabCustomerYearFilterAndStatsTest extends TestCase
         $categoryOne = $this->insertCategory('Κατηγορία Α');
         $categoryTwo = $this->insertCategory('Κατηγορία Β');
 
-        $bothEmailSources = $this->insertCustomer($categoryOne, emailPrimary: 'shared@example.test');
+        $bothEmailSources = $this->insertCustomer($categoryOne);
         $inactiveProtocolCustomer = $this->insertCustomer($categoryOne);
         $relationshipEmailCustomer = $this->insertCustomer($categoryTwo, status: 'inactive');
         $noProtocolCustomer = $this->insertCustomer($categoryTwo);
@@ -119,14 +119,18 @@ class LabCustomerYearFilterAndStatsTest extends TestCase
 
     private function insertCustomer(int $categoryId, ?string $emailPrimary = null, string $status = 'active'): int
     {
-        return DB::table('lab_customers')->insertGetId([
+        $id = DB::table('lab_customers')->insertGetId([
             'name' => 'Πελάτης δοκιμής',
             'customer_category_id' => $categoryId,
-            'email_primary' => $emailPrimary,
             'status' => $status,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        if ($emailPrimary) {
+            DB::table('lab_customer_emails')->insert(['lab_customer_id' => $id, 'email' => $emailPrimary, 'is_primary' => true, 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        return $id;
     }
 
     private function insertEmail(int $customerId, string $email, bool $isPrimary = false): int

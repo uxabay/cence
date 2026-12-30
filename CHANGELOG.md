@@ -8,8 +8,13 @@ All notable changes to this project will be documented in this file.
 
 ## [1.5.0] - In development
 
-### Planned
-- Email management is planned for this release; functional scope, business requirements, architecture, and data model are under analysis.
+### Added
+- Centralized customer email management with a single primary address, case-insensitive duplicate prevention and safe soft-delete restoration.
+- Database integrity constraints for active customer email addresses and primary designations.
+
+### Changed
+- Customer email statistics and the customer importer now use related email records; the legacy customer email column is removed by staged migrations.
+- Customer email actions and imports enforce customer update/create permissions; imported email columns remain compatible with existing CSV files.
 
 ## [1.4.0] - 2026-12-26
 

@@ -14,7 +14,7 @@
 
 ## Current development
 
-Email management is planned for v1.5.0 and is under analysis. Its functional scope, business requirements, architecture, and data model have not yet been finalized. No design or implementation decisions have been approved.
+Customer Contact Management is implemented in the uncommitted `develop` working tree as the first v1.5.0 phase. The related email table is authoritative; detailed behavior and migration checks are documented below. Microsoft 365 integration and email sending remain outside this phase.
 
 ## Application purpose
 
@@ -46,6 +46,18 @@ The v1.4.0 release keeps the existing Resource permission-key pattern. The Shiel
 - The local `.env` currently points to the anonymized `cence_review` database.
 - The original local `cence` database remains separate and unchanged.
 - The review database preserves contract relationships, sample counts, dates, and amounts while replacing customer, user, and protocol identifiers.
+
+## Customer email management (v1.5.0 development)
+
+`lab_customer_emails` is the source of truth. Active addresses are trimmed, compared case-insensitively, and unique per customer; an active customer email set has exactly one primary. The first active address becomes primary. Deleting the primary promotes the lowest-ID remaining active address. Restoring a duplicate active address is rejected; restoration is primary only when no active primary exists. Shared addresses across customers are allowed. Email bulk delete/restore is unavailable.
+
+The customer form no longer accepts a legacy email field. Customer detail and list views display the active primary address, while list statistics count customers with at least one active related address. The email relation manager retains its individual create, edit, archive, and restore actions with customer update authorization. The existing CSV primary and secondary email columns remain available; blank inputs leave existing addresses intact, repeated imports do not create duplicates, and each row's customer and email changes share a transaction. Import creation and name-matched updates require the corresponding customer permission. The import format and other customer fields remain unchanged.
+
+Migration order backfills legacy primary values, adds generated active-email/primary uniqueness keys, then drops `lab_customers.email_primary`. The backfill checks all related addresses, including archived ones, and all legacy values before writing. It stops on malformed addresses, active duplicates, multiple active primaries, or a conflict between existing and legacy primary addresses. An active set without a primary is repaired using the legacy match or lowest-ID active address. Existing addresses are trimmed without changing letter casing, and archived rows remain archived. Indexes enforce at most one active primary and no duplicate active address per customer; application transactions and customer row locks enforce the required primary. SQLite uses virtual generated columns; MariaDB uses stored generated columns.
+
+Before production migration, verify production email rows and resolve reported conflicts, then take and verify a database backup. Apply all three migrations in order during the maintenance window and verify customer email counts and primary addresses before reopening the application. The local `cence_review` database had zero nonblank legacy values, zero active related addresses, and one archived related address when checked on 2026-12-30; this is not production evidence. The migration sequence and uniqueness constraints were checked against disposable SQLite and MariaDB 11.8.6 databases. Production data remains unverified. Rollback after the column-drop migration cannot restore legacy values; use a verified pre-migration backup or a separately reviewed forward migration. Do not rely on the generated `down()` migration to recover lost legacy values.
+
+An isolated MariaDB 11.8.6 concurrency check used two independent PHP processes for each competing operation. Both processes waited while a third connection held the customer row lock. Concurrent attempts to add the same address left one active address and one primary; concurrent primary selections both completed and left exactly one active primary. The disposable database and temporary state were removed. Automated lifecycle coverage confirms the existing Spatie `lab.customer_email` activity events and authenticated actor for creation, primary changes, archiving, and restoration; restoration also records the primary-flag update when applicable.
 
 ## Production runtime and release dependencies
 
