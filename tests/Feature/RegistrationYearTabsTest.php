@@ -34,23 +34,7 @@ class RegistrationYearTabsTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-12-26 12:00:00', 'Europe/Athens'));
 
-        $customerCategoryId = DB::table('customer_categories')->insertGetId([
-            'name' => 'Κατηγορία δοκιμής',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-        $customerId = DB::table('lab_customers')->insertGetId([
-            'name' => 'Πελάτης δοκιμής',
-            'customer_category_id' => $customerCategoryId,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-        $contractId = DB::table('contracts')->insertGetId([
-            'title' => 'Σύμβαση δοκιμής',
-            'lab_customer_id' => $customerId,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $contractId = $this->insertContract();
 
         $matchingId = $this->insertRegistration('2026-06-15', $contractId);
         $outsideDateId = $this->insertRegistration('2026-09-15', $contractId);
@@ -113,6 +97,68 @@ class RegistrationYearTabsTest extends TestCase
         $selectedIds = $component->instance()->getSelectedTableRecords()->pluck('id')->all();
         $this->assertSame([$inactiveId], $selectedIds);
         $this->assertNotContains($otherYearId, $exportIds);
+    }
+
+    public function test_contract_sample_category_filters_table_and_export_with_year_status_and_trash(): void
+    {
+        Gate::before(fn (): bool => true);
+        $contractId = $this->insertContract();
+        $samples = [];
+        foreach (['Α', 'Β'] as $name) {
+            $categoryId = DB::table('contract_sample_categories')->insertGetId(['code' => $name, 'name' => $name]);
+            $samples[$categoryId] = DB::table('contract_samples')->insertGetId([
+                'contract_id' => $contractId,
+                'contract_sample_category_id' => $categoryId,
+                'name' => $name,
+            ]);
+        }
+
+        $selected = array_key_first($samples);
+        $matching = $this->insertRegistration('2026-01-01', $contractId);
+        $otherYear = $this->insertRegistration('2025-01-01', $contractId);
+        $inactive = $this->insertRegistration('2026-02-01', $contractId, 'inactive');
+        $deleted = $this->insertRegistration('2026-03-01', $contractId);
+        $otherCategory = $this->insertRegistration('2026-04-01', $contractId);
+        $withoutSample = $this->insertRegistration('2026-05-01', $contractId);
+
+        DB::table('registrations')->whereIn('id', [$matching, $otherYear, $inactive, $deleted])
+            ->update(['contract_sample_id' => $samples[$selected]]);
+        DB::table('registrations')->where('id', $otherCategory)->update(['contract_sample_id' => end($samples)]);
+        DB::table('registrations')->where('id', $deleted)->update(['deleted_at' => now()]);
+
+        $component = Livewire::actingAs(User::factory()->create())
+            ->test(ListRegistrations::class)
+            ->set('activeTab', '2026')
+            ->filterTable('contract_sample_category_id', $selected)
+            ->filterTable('status', 'active')
+            ->assertCanSeeTableRecords([$matching])
+            ->assertCanNotSeeTableRecords([$otherYear, $inactive, $deleted, $otherCategory, $withoutSample]);
+
+        $this->assertSame([$matching], $component->instance()->getTableQueryForExport()->pluck('id')->all());
+
+        $component->set('activeTab', 'all')->assertCanSeeTableRecords([$matching, $otherYear]);
+    }
+
+    private function insertContract(): int
+    {
+        $customerCategoryId = DB::table('customer_categories')->insertGetId([
+            'name' => 'Κατηγορία δοκιμής',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $customerId = DB::table('lab_customers')->insertGetId([
+            'name' => 'Πελάτης δοκιμής',
+            'customer_category_id' => $customerCategoryId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return DB::table('contracts')->insertGetId([
+            'title' => 'Σύμβαση δοκιμής',
+            'lab_customer_id' => $customerId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     private function tabs(): array

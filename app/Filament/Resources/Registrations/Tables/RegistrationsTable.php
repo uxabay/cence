@@ -91,6 +91,10 @@ class RegistrationsTable
                     ->label('Κατηγορία Εργαστηρίου')
                     ->relationship('labCategory', 'name'),
 
+                SelectFilter::make('contract_sample_category_id')
+                    ->label('Κατηγορία δείγματος σύμβασης')
+                    ->relationship('contractSample.category', 'name'),
+
                 SelectFilter::make('contract_id')
                     ->label('Σύμβαση')
                     ->relationship('contract', 'title'),

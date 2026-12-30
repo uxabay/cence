@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- The registrations table supports filtering by contract sample category across year tabs and filtered exports.
+
 ## [1.5.0] - In development
 
 ### Added
