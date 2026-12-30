@@ -63,6 +63,11 @@ class LabCustomerPolicy
         return $authUser->can('replicate_lab_customer');
     }
 
+    public function export(AuthUser $authUser): bool
+    {
+        return $authUser->can('manage_financials');
+    }
+
     public function reorder(AuthUser $authUser): bool
     {
         return $authUser->can('reorder_lab_customer');

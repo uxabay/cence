@@ -5,6 +5,9 @@
 - Current production version and latest published release: `v1.4.0` (`0cbea4997eb25a50171bdc1d3fa495af2556d18f`), published on 2026-12-26 and deployed on 2026-12-29; production `APP_VERSION` is `1.4.0`. CI runs #46, #47, and #48 passed for its release commit.
 - Current development target: `v1.5.0` on `develop`.
 - The registrations table supports filtering by contract sample category across year tabs and filtered exports.
+- Customer exports support individual, selected and filtered customers in CSV and XLSX, with customer IDs and separate columns for primary and additional active email addresses.
+  - Locally, run the queue worker as the PHP-FPM user (`www-data`) so both processes can access export files. The operator confirmed a new export completed without manual permission changes.
+  - Before deployment, verify the production worker configuration and confirm that the worker and PHP-FPM can both access the export directory.
 - The production checkout is detached at tag `v1.4.0`. At release, `main` and `develop` were aligned at the release commit.
 - Deployment completed from the approved release tag; the previous production version was `v1.3.0`. A compressed database backup was downloaded and passed its integrity check before the update. The backup has not been test-restored, and no rollback was needed.
 - The deployment installed PHP dependencies from the lock file and updated 54 PHP packages without adding or removing packages. Platform requirements passed. Filament assets were published, `npm ci` and `npm run build` succeeded, and NPM reported zero vulnerabilities. No database migrations were required. `APP_VERSION` was updated to `1.4.0`, Laravel and Filament caches were rebuilt, and maintenance mode was disabled.

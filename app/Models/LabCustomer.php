@@ -149,6 +149,10 @@ class LabCustomer extends Model
      */
     public function getPrimaryEmailAttribute(): ?string
     {
+        if ($this->relationLoaded('emails')) {
+            return $this->emails->firstWhere('is_primary', true)?->email;
+        }
+
         return $this->emails()
             ->whereNull('deleted_at')
             ->where('is_primary', true)

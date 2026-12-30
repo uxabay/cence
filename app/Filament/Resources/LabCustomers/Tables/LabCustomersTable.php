@@ -3,14 +3,18 @@
 namespace App\Filament\Resources\LabCustomers\Tables;
 
 use App\Enums\CustomerStatusEnum;
+use App\Filament\Exports\LabCustomerExporter;
 use App\Filament\Imports\LabCustomerImporter;
 use App\Models\CustomerCategory;
+use App\Models\LabCustomer;
 use App\Models\Registration;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ExportAction;
+use Filament\Actions\ExportBulkAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\ImportAction;
@@ -118,6 +122,10 @@ class LabCustomersTable
             ])
 
             ->headerActions([
+                ExportAction::make()
+                    ->label('Εξαγωγή πελατών')
+                    ->exporter(LabCustomerExporter::class)
+                    ->authorize('export'),
                 ImportAction::make()
                     ->label('Εισαγωγή πελατών')
                     ->modalHeading('Εισαγωγή αρχείου CSV')
@@ -130,6 +138,11 @@ class LabCustomersTable
                 ActionGroup::make([
                     ViewAction::make(),
                     EditAction::make(),
+                    ExportAction::make('exportCustomer')
+                        ->label('Εξαγωγή πελάτη')
+                        ->exporter(LabCustomerExporter::class)
+                        ->modifyQueryUsing(fn (Builder $query, LabCustomer $record): Builder => $query->whereKey($record->getKey()))
+                        ->authorize('export'),
                     ReplicateAction::make()->tooltip('Δημιουργία αντιγράφου εγγραφής'),
                     DeleteAction::make(),
                     ForceDeleteAction::make(),
@@ -139,6 +152,10 @@ class LabCustomersTable
 
             ->bulkActions([
                 BulkActionGroup::make([
+                    ExportBulkAction::make()
+                        ->label('Εξαγωγή επιλεγμένων')
+                        ->exporter(LabCustomerExporter::class)
+                        ->authorize('export'),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                     RestoreBulkAction::make(),

@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - The registrations table supports filtering by contract sample category across year tabs and filtered exports.
+- Customer exports support individual, selected and filtered customers in CSV and XLSX, with customer IDs and separate columns for primary and additional active email addresses.
 
 ## [1.5.0] - In development
 
